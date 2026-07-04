@@ -17,6 +17,7 @@ import bpy  # noqa: E402
 import render_profiles  # noqa: E402
 from render_profiles import profiles  # noqa: E402
 from render_profiles import handlers  # noqa: E402
+from render_profiles import properties  # noqa: E402
 
 _tests = []
 
@@ -198,6 +199,20 @@ def test_version_and_ui_classes():
     assert getattr(bpy.types, "RENDER_UL_profiles")
     assert getattr(bpy.types, "RENDER_PT_profiles")
     assert getattr(bpy.types, "RENDER_PT_profile_edit")
+
+
+@test
+def test_seed_does_not_schedule_apply():
+    # Zasiew (np. otwarcie starego pliku bez profili) nie moze odpalac
+    # timera apply — nadpisalby ustawienia renderu i filepath projektu.
+    if bpy.app.timers.is_registered(properties._apply_active_profile):
+        bpy.app.timers.unregister(properties._apply_active_profile)
+    scene = fresh_scene("test_seed_noapply")
+    old_x = scene.render.resolution_x
+    profiles.seed_profiles(scene)
+    assert not bpy.app.timers.is_registered(properties._apply_active_profile)
+    assert scene.render.resolution_x == old_x
+    assert scene.render_profile_index == 1
 
 
 def main():

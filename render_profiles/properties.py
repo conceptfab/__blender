@@ -44,6 +44,8 @@ def _update(self, context):
     # Zapis ustawien renderu (resolution_x/y, filepath) wprost z callbacku
     # update bywa pomijany przez Blendera. Odraczamy zapis przez timer,
     # ktory wykonuje sie w bezpiecznym kontekscie juz po callbacku.
+    if profiles._seeding:
+        return
     if not bpy.app.timers.is_registered(_apply_active_profile):
         bpy.app.timers.register(_apply_active_profile, first_interval=0.0)
 

@@ -52,19 +52,29 @@ DEFAULT_PROFILES = [
 # Indeks profilu aktywnego po zasiewie (1 = Work).
 DEFAULT_PROFILE_INDEX = 1
 
+# Ustawiane na czas zasiewu: properties._update pomija wtedy planowanie
+# apply, zeby otwarcie starego pliku nie nadpisalo jego ustawien renderu.
+_seeding = False
+
 
 def seed_profiles(scene):
     """Wypelnia PUSTA kolekcje profili sceny domyslnymi profilami.
 
     Nic nie robi, gdy scena ma juz jakiekolwiek profile (idempotentne).
+    Zasiew NIE stosuje profilu do sceny (patrz _seeding).
     """
+    global _seeding
     if len(scene.render_profiles) > 0:
         return
-    for data in DEFAULT_PROFILES:
-        item = scene.render_profiles.add()
-        for key, value in data.items():
-            setattr(item, key, value)
-    scene.render_profile_index = DEFAULT_PROFILE_INDEX
+    _seeding = True
+    try:
+        for data in DEFAULT_PROFILES:
+            item = scene.render_profiles.add()
+            for key, value in data.items():
+                setattr(item, key, value)
+        scene.render_profile_index = DEFAULT_PROFILE_INDEX
+    finally:
+        _seeding = False
 
 
 def active_profile(scene):

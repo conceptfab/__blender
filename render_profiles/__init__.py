@@ -9,7 +9,7 @@ bl_info = {
 }
 
 # Moduly z wlasnymi register()/unregister(). Kolejnosc ma znaczenie:
-# properties (wlasciwosci sceny) -> operators -> panels (uzywa obu).
+# properties (wlasciwosci sceny) -> operators -> handlers -> panels.
 from . import profiles, properties, operators, handlers, panels
 
 _modules = (properties, operators, handlers, panels)
