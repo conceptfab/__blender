@@ -35,6 +35,7 @@ class RENDER_PT_profiles(bpy.types.Panel):
         col.operator("render.remove_profile", icon='REMOVE', text="")
 
         layout.prop(scene, "render_output_dir", text="Folder wyjsciowy")
+        layout.prop(scene, "render_filename_template", text="Szablon nazwy")
         layout.operator("render.apply_profile", icon='FILE_REFRESH')
 
         layout.label(
