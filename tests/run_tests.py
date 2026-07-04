@@ -407,13 +407,20 @@ def test_render_pre_applies_active_profile():
 @test
 def test_version_and_ui_classes():
     from render_profiles import version
-    assert version.ADDON_VERSION == "0.51"
+    assert version.ADDON_VERSION == "0.61"
     import render_profiles as pkg
-    assert pkg.bl_info["version"] == (0, 5, 1)
+    assert pkg.bl_info["version"] == (0, 6, 1)
     # Klasy UI zarejestrowane (getattr rzuci, gdy brak):
     assert getattr(bpy.types, "RENDER_UL_profiles")
     assert getattr(bpy.types, "RENDER_PT_profiles")
     assert getattr(bpy.types, "RENDER_PT_profile_edit")
+    assert getattr(bpy.types, "RENDER_PT_profile_output")
+    assert getattr(bpy.types, "RENDER_PT_profile_basic")
+    assert getattr(bpy.types, "RENDER_PT_profile_cycles_viewport")
+    assert getattr(bpy.types, "RENDER_PT_profile_cycles_render")
+    assert getattr(bpy.types, "RENDER_PT_profile_cycles_lights")
+    assert getattr(bpy.types, "RENDER_PT_profile_cycles_advanced")
+    assert getattr(bpy.types, "RENDER_PT_profile_resolution")
 
 
 @test
