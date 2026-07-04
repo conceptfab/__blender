@@ -60,6 +60,34 @@ def test_profile_collection_properties():
     assert scene.render_profile_index == 0
 
 
+@test
+def test_seed_profiles():
+    scene = fresh_scene("test_seed")
+    profiles.seed_profiles(scene)
+    assert len(scene.render_profiles) == 3, "oczekiwano 3 domyslnych profili"
+    names = [p.name for p in scene.render_profiles]
+    assert names == ["Draft", "Work", "Production"], names
+    assert scene.render_profiles[0].samples == 16
+    assert scene.render_profiles[0].denoiser == 'OPTIX'
+    assert scene.render_profiles[1].samples == 256
+    assert scene.render_profiles[2].resolution_x == 4000
+    assert scene.render_profile_index == 1, "Work ma byc domyslnie aktywny"
+    # Idempotencja: ponowny zasiew nie dubluje profili.
+    profiles.seed_profiles(scene)
+    assert len(scene.render_profiles) == 3
+
+
+@test
+def test_active_profile():
+    scene = fresh_scene("test_active")
+    assert profiles.active_profile(scene) is None
+    profiles.seed_profiles(scene)
+    scene.render_profile_index = 2
+    assert profiles.active_profile(scene).name == "Production"
+    scene.render_profile_index = 99
+    assert profiles.active_profile(scene) is None
+
+
 def main():
     failures = 0
     for fn in _tests:

@@ -58,12 +58,79 @@ PROFILES = {
 }
 
 
+# Dane zasiewu: kopiowane do kolekcji sceny, gdy jest pusta (nowy plik .blend).
+# Klucze odpowiadaja 1:1 polom RenderProfileItem w properties.py.
+DEFAULT_PROFILES = [
+    {
+        "name": "Draft",
+        "description": "Szybki podglad - 1500x1500",
+        "suffix": "draft",
+        "samples": 16,
+        "adaptive_threshold": 0.1,
+        "denoiser": 'OPTIX',
+        "resolution_x": 1500,
+        "resolution_y": 1500,
+        "resolution_percentage": 100,
+        "max_bounces": 4,
+    },
+    {
+        "name": "Work",
+        "description": "Jakosc robocza - 2000x2000",
+        "suffix": "work",
+        "samples": 256,
+        "adaptive_threshold": 0.02,
+        "denoiser": 'OPENIMAGEDENOISE',
+        "resolution_x": 2000,
+        "resolution_y": 2000,
+        "resolution_percentage": 100,
+        "max_bounces": 8,
+    },
+    {
+        "name": "Production",
+        "description": "Render finalny - 4000x4000",
+        "suffix": "final",
+        "samples": 1024,
+        "adaptive_threshold": 0.005,
+        "denoiser": 'OPENIMAGEDENOISE',
+        "resolution_x": 4000,
+        "resolution_y": 4000,
+        "resolution_percentage": 100,
+        "max_bounces": 12,
+    },
+]
+
+# Indeks profilu aktywnego po zasiewie (1 = Work).
+DEFAULT_PROFILE_INDEX = 1
+
+
 def profile_enum_items():
     """Buduje liste (key, label, description) dla EnumProperty z PROFILES."""
     return [
         (key, p.get("label", key.title()), p.get("description", ""))
         for key, p in PROFILES.items()
     ]
+
+
+def seed_profiles(scene):
+    """Wypelnia PUSTA kolekcje profili sceny domyslnymi profilami.
+
+    Nic nie robi, gdy scena ma juz jakiekolwiek profile (idempotentne).
+    """
+    if len(scene.render_profiles) > 0:
+        return
+    for data in DEFAULT_PROFILES:
+        item = scene.render_profiles.add()
+        for key, value in data.items():
+            setattr(item, key, value)
+    scene.render_profile_index = DEFAULT_PROFILE_INDEX
+
+
+def active_profile(scene):
+    """Zwraca aktywny RenderProfileItem albo None, gdy indeks poza zakresem."""
+    index = scene.render_profile_index
+    if 0 <= index < len(scene.render_profiles):
+        return scene.render_profiles[index]
+    return None
 
 
 def _project_name():
