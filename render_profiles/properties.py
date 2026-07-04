@@ -36,7 +36,7 @@ def _apply_active_profile():
     """Cel timera: stosuje aktywny profil i konczy sie jednorazowo."""
     scene = bpy.context.scene
     if scene is not None:
-        profiles.apply_profile(scene, scene.render_profile)
+        profiles.apply_profile(scene, profiles.active_profile(scene))
     return None  # None = nie powtarzaj
 
 
@@ -59,13 +59,6 @@ def register():
         default=0,
         update=_update,
     )
-    # STARY enum — do usuniecia w Task 5, gdy apply_profile przejdzie na kolekcje.
-    bpy.types.Scene.render_profile = bpy.props.EnumProperty(
-        name="Profil renderu",
-        items=profiles.profile_enum_items(),
-        default=profiles.DEFAULT_PROFILE,
-        update=_update,
-    )
     bpy.types.Scene.render_output_dir = bpy.props.StringProperty(
         name="Folder wyjsciowy",
         subtype='DIR_PATH',
@@ -79,7 +72,6 @@ def unregister():
     if bpy.app.timers.is_registered(_apply_active_profile):
         bpy.app.timers.unregister(_apply_active_profile)
     del bpy.types.Scene.render_output_dir
-    del bpy.types.Scene.render_profile
     del bpy.types.Scene.render_profile_index
     del bpy.types.Scene.render_profiles
     bpy.utils.unregister_class(RenderProfileItem)

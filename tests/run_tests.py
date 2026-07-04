@@ -88,6 +88,41 @@ def test_active_profile():
     assert profiles.active_profile(scene) is None
 
 
+@test
+def test_apply_profile_from_item():
+    scene = fresh_scene("test_apply")
+    profiles.seed_profiles(scene)
+    item = scene.render_profiles[2]  # Production
+    profiles.apply_profile(scene, item)
+    assert scene.cycles.samples == 1024
+    assert scene.render.resolution_x == 4000
+    assert scene.render.resolution_y == 4000
+    assert scene.cycles.max_bounces == 12
+    assert scene.render.filepath.endswith("untitled_final")
+
+
+@test
+def test_apply_profile_optix_fallback():
+    # Na macOS przypisanie denoisera OPTIX rzuca TypeError —
+    # apply_profile nie moze przez to wybuchac.
+    scene = fresh_scene("test_optix")
+    profiles.seed_profiles(scene)
+    item = scene.render_profiles[0]  # Draft (OPTIX)
+    profiles.apply_profile(scene, item)  # nie moze rzucic wyjatku
+    assert scene.cycles.samples == 16
+
+
+@test
+def test_apply_profile_operator():
+    scene = fresh_scene("test_apply_op")
+    profiles.seed_profiles(scene)
+    scene.render_profile_index = 2
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.apply_profile()
+    assert result == {'FINISHED'}
+    assert scene.cycles.samples == 1024
+
+
 def main():
     failures = 0
     for fn in _tests:

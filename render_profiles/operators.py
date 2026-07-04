@@ -10,7 +10,11 @@ class RENDER_OT_apply_profile(bpy.types.Operator):
     bl_description = "Wymusza ponowne zastosowanie aktywnego profilu"
 
     def execute(self, context):
-        profiles.apply_profile(context.scene, context.scene.render_profile)
+        item = profiles.active_profile(context.scene)
+        if item is None:
+            self.report({'WARNING'}, "Brak aktywnego profilu")
+            return {'CANCELLED'}
+        profiles.apply_profile(context.scene, item)
         return {'FINISHED'}
 
 

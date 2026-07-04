@@ -12,7 +12,6 @@ class RENDER_PT_profiles(bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         scene = context.scene
-        layout.prop(scene, "render_profile", text="Profil")
         layout.prop(scene, "render_output_dir", text="Folder wyjsciowy")
         layout.operator("render.apply_profile", icon='FILE_REFRESH')
 
