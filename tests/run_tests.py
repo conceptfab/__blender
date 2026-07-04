@@ -209,9 +209,9 @@ def test_render_pre_applies_active_profile():
 @test
 def test_version_and_ui_classes():
     from render_profiles import version
-    assert version.ADDON_VERSION == "0.11"
+    assert version.ADDON_VERSION == "0.2"
     import render_profiles as pkg
-    assert pkg.bl_info["version"] == (0, 1, 1)
+    assert pkg.bl_info["version"] == (0, 2, 0)
     # Klasy UI zarejestrowane (getattr rzuci, gdy brak):
     assert getattr(bpy.types, "RENDER_UL_profiles")
     assert getattr(bpy.types, "RENDER_PT_profiles")
