@@ -1,7 +1,7 @@
 bl_info = {
     "name": "Render Profiles",
     "author": "Micz",
-    "version": (2, 0),
+    "version": (0, 1, 0),  # sync z version.ADDON_VERSION; zasady: CLAUDE.md
     "blender": (4, 2, 0),
     "location": "Properties > Render > Render Profiles",
     "description": "Profile renderu Cycles (draft/work/production) z automatyczna sciezka pliku wyjsciowego.",

@@ -188,6 +188,18 @@ def test_load_handler_seeds_empty_scenes():
     assert handlers._seed_on_load in bpy.app.handlers.load_post
 
 
+@test
+def test_version_and_ui_classes():
+    from render_profiles import version
+    assert version.ADDON_VERSION == "0.1"
+    import render_profiles as pkg
+    assert pkg.bl_info["version"] == (0, 1, 0)
+    # Klasy UI zarejestrowane (getattr rzuci, gdy brak):
+    assert getattr(bpy.types, "RENDER_UL_profiles")
+    assert getattr(bpy.types, "RENDER_PT_profiles")
+    assert getattr(bpy.types, "RENDER_PT_profile_edit")
+
+
 def main():
     failures = 0
     for fn in _tests:
