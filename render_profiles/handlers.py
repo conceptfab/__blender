@@ -13,6 +13,15 @@ def _seed_on_load(_dummy):
         profiles.seed_profiles(scene)
 
 
+@persistent
+def _apply_profile_on_render(scene, _depsgraph=None):
+    """render_pre: tuz przed renderem wymusza aktywny profil sceny."""
+    if scene is None:
+        scene = bpy.context.scene
+    if scene is not None:
+        profiles.apply_profile(scene, profiles.active_profile(scene))
+
+
 def _seed_once():
     """Cel timera: zasiew dla pliku otwartego w chwili wlaczenia dodatku."""
     _seed_on_load(None)
@@ -22,6 +31,8 @@ def _seed_once():
 def register():
     if _seed_on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_seed_on_load)
+    if _apply_profile_on_render not in bpy.app.handlers.render_pre:
+        bpy.app.handlers.render_pre.append(_apply_profile_on_render)
     # register() biegnie w trakcie wlaczania dodatku, gdzie zapis do sceny
     # bywa zablokowany — odraczamy pierwszy zasiew przez timer.
     if not bpy.app.timers.is_registered(_seed_once):
@@ -31,5 +42,7 @@ def register():
 def unregister():
     if bpy.app.timers.is_registered(_seed_once):
         bpy.app.timers.unregister(_seed_once)
+    if _apply_profile_on_render in bpy.app.handlers.render_pre:
+        bpy.app.handlers.render_pre.remove(_apply_profile_on_render)
     if _seed_on_load in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_seed_on_load)

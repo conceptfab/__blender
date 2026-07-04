@@ -6,4 +6,4 @@ bl_info["version"] w __init__.py (bl_info musi byc literalem, wiec nie
 moze importowac tego modulu).
 """
 
-ADDON_VERSION = "0.1"
+ADDON_VERSION = "0.11"

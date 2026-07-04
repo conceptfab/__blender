@@ -190,11 +190,28 @@ def test_load_handler_seeds_empty_scenes():
 
 
 @test
+def test_render_pre_applies_active_profile():
+    scene = fresh_scene("test_render_pre")
+    profiles.seed_profiles(scene)
+    scene.render_profile_index = 2  # Production
+    scene.cycles.samples = 1
+    scene.render.resolution_x = 640
+    scene.render.filepath = "//manual"
+
+    handlers._apply_profile_on_render(scene)
+
+    assert scene.cycles.samples == 1024
+    assert scene.render.resolution_x == 4000
+    assert scene.render.filepath.endswith("untitled_final")
+    assert handlers._apply_profile_on_render in bpy.app.handlers.render_pre
+
+
+@test
 def test_version_and_ui_classes():
     from render_profiles import version
-    assert version.ADDON_VERSION == "0.1"
+    assert version.ADDON_VERSION == "0.11"
     import render_profiles as pkg
-    assert pkg.bl_info["version"] == (0, 1, 0)
+    assert pkg.bl_info["version"] == (0, 1, 1)
     # Klasy UI zarejestrowane (getattr rzuci, gdy brak):
     assert getattr(bpy.types, "RENDER_UL_profiles")
     assert getattr(bpy.types, "RENDER_PT_profiles")
