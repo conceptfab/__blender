@@ -1,0 +1,29 @@
+bl_info = {
+    "name": "Render Profiles",
+    "author": "Micz",
+    "version": (2, 0),
+    "blender": (4, 2, 0),
+    "location": "Properties > Render > Render Profiles",
+    "description": "Profile renderu Cycles (draft/work/production) z automatyczna sciezka pliku wyjsciowego.",
+    "category": "Render",
+}
+
+# Moduly z wlasnymi register()/unregister(). Kolejnosc ma znaczenie:
+# properties (wlasciwosci sceny) -> operators -> panels (uzywa obu).
+from . import profiles, properties, operators, panels
+
+_modules = (properties, operators, panels)
+
+
+def register():
+    for module in _modules:
+        module.register()
+
+
+def unregister():
+    for module in reversed(_modules):
+        module.unregister()
+
+
+if __name__ == "__main__":
+    register()
