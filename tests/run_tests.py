@@ -161,6 +161,27 @@ def test_add_profile_from_current_settings():
 
 
 @test
+def test_add_profile_uses_unique_name_after_removal():
+    scene = fresh_scene("test_add_unique_name")
+    profiles.seed_profiles(scene)
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.add_profile()
+    assert result == {'FINISHED'}
+    assert scene.render_profiles[-1].name == "Profil 4"
+
+    scene.render_profile_index = 0
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.remove_profile()
+    assert result == {'FINISHED'}
+
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.add_profile()
+    assert result == {'FINISHED'}
+    assert scene.render_profiles[-1].name == "Profil 5"
+    assert len({item.name for item in scene.render_profiles}) == len(scene.render_profiles)
+
+
+@test
 def test_add_and_apply_profile_full_cycles_sampling_settings():
     scene = fresh_scene("test_cycles_full")
     profiles.seed_profiles(scene)
@@ -378,6 +399,68 @@ def test_export_import_active_profile_json_as_new_selected():
 
 
 @test
+def test_import_profile_invalid_json_cancels_without_adding_profile():
+    scene = fresh_scene("test_json_invalid")
+    profiles.seed_profiles(scene)
+    before = len(scene.render_profiles)
+    path = os.path.join(tempfile.gettempdir(), "render_profile_invalid.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump({
+            "schema": "render_profiles.profile",
+            "version": 2,
+            "profile": {
+                field: profiles.DEFAULT_PROFILE_FIELD_VALUES[field]
+                for field in profiles.PROFILE_FIELDS
+            },
+        }, handle)
+    with open(path, "r", encoding="utf-8") as handle:
+        data = json.load(handle)
+    data["profile"]["engine"] = "NOPE"
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle)
+
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.import_profile(filepath=path)
+    assert result == {'CANCELLED'}
+    assert len(scene.render_profiles) == before
+
+
+@test
+def test_import_profile_v1_json_migrates_missing_cycles_fields():
+    scene = fresh_scene("test_json_v1")
+    profiles.seed_profiles(scene)
+    path = os.path.join(tempfile.gettempdir(), "render_profile_v1.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump({
+            "schema": "render_profiles.profile",
+            "version": 1,
+            "profile": {
+                "name": "Legacy",
+                "description": "old json",
+                "engine": 'CYCLES',
+                "suffix": "legacy",
+                "samples": 111,
+                "adaptive_threshold": 0.03,
+                "denoiser": 'OPENIMAGEDENOISE',
+                "resolution_x": 1111,
+                "resolution_y": 2222,
+                "resolution_percentage": 80,
+                "max_bounces": 6,
+            },
+        }, handle)
+
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.import_profile(filepath=path)
+    assert result == {'FINISHED'}
+    imported = scene.render_profiles[-1]
+    assert imported.name == "Legacy"
+    assert imported.samples == 111
+    assert imported.device == profiles.DEFAULT_PROFILE_FIELD_VALUES["device"]
+    assert imported.preview_samples == profiles.DEFAULT_PROFILE_FIELD_VALUES["preview_samples"]
+    assert imported.sampling_pattern == profiles.DEFAULT_PROFILE_FIELD_VALUES["sampling_pattern"]
+
+
+@test
 def test_load_handler_seeds_empty_scenes():
     scene = fresh_scene("test_handler")
     assert len(scene.render_profiles) == 0
@@ -398,18 +481,20 @@ def test_render_pre_applies_active_profile():
 
     handlers._apply_profile_on_render(scene)
 
-    assert scene.cycles.samples == 1024
-    assert scene.render.resolution_x == 4000
-    assert scene.render.filepath.endswith("untitled_final")
+    assert scene.cycles.samples == 1
+    assert scene.render.resolution_x == 640
+    assert scene.render.filepath == "//manual"
     assert handlers._apply_profile_on_render in bpy.app.handlers.render_pre
 
 
 @test
 def test_version_and_ui_classes():
     from render_profiles import version
-    assert version.ADDON_VERSION == "0.61"
+    assert version.ADDON_VERSION == "0.62"
     import render_profiles as pkg
-    assert pkg.bl_info["version"] == (0, 6, 1)
+    assert pkg.bl_info["version"] == (0, 6, 2)
+    scene = fresh_scene("test_version_scene_props")
+    assert scene.render_profiles_auto_apply_on_render is True
     # Klasy UI zarejestrowane (getattr rzuci, gdy brak):
     assert getattr(bpy.types, "RENDER_UL_profiles")
     assert getattr(bpy.types, "RENDER_PT_profiles")

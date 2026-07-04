@@ -3,6 +3,8 @@
 import bpy
 from . import profiles
 
+_pending_apply_scene_names = set()
+
 
 class RenderProfileItem(bpy.types.PropertyGroup):
     # Wbudowane pole 'name' PropertyGroup sluzy jako etykieta profilu (uzywa go UIList).
@@ -158,9 +160,15 @@ class RenderProfileItem(bpy.types.PropertyGroup):
 
 
 def _apply_active_profile():
-    """Cel timera: stosuje aktywny profil i konczy sie jednorazowo."""
-    scene = bpy.context.scene
-    if scene is not None:
+    """Cel timera: stosuje aktywne profile scen, ktore wywolaly update."""
+    scene_names = list(_pending_apply_scene_names)
+    _pending_apply_scene_names.clear()
+    if not scene_names and bpy.context.scene is not None:
+        scene_names = [bpy.context.scene.name]
+    for name in scene_names:
+        scene = bpy.data.scenes.get(name)
+        if scene is None:
+            continue
         profiles.apply_profile(scene, profiles.active_profile(scene))
     return None  # None = nie powtarzaj
 
@@ -171,6 +179,9 @@ def _update(self, context):
     # ktory wykonuje sie w bezpiecznym kontekscie juz po callbacku.
     if profiles._seeding:
         return
+    scene = context.scene if context is not None else bpy.context.scene
+    if scene is not None:
+        _pending_apply_scene_names.add(scene.name)
     if not bpy.app.timers.is_registered(_apply_active_profile):
         bpy.app.timers.register(_apply_active_profile, first_interval=0.0)
 
@@ -204,11 +215,21 @@ def register():
         ),
         update=_update,
     )
+    bpy.types.Scene.render_profiles_auto_apply_on_render = bpy.props.BoolProperty(
+        name="Auto zastosuj profil przed renderem",
+        default=True,
+        description=(
+            "W GUI stosuje aktywny profil przed renderem. W trybie background "
+            "handler i tak nic nie nadpisuje, zeby nie lamac -o i render farm"
+        ),
+    )
 
 
 def unregister():
     if bpy.app.timers.is_registered(_apply_active_profile):
         bpy.app.timers.unregister(_apply_active_profile)
+    _pending_apply_scene_names.clear()
+    del bpy.types.Scene.render_profiles_auto_apply_on_render
     del bpy.types.Scene.render_filename_template
     del bpy.types.Scene.render_output_dir
     del bpy.types.Scene.render_profile_index

@@ -16,9 +16,11 @@ def _seed_on_load(_dummy):
 @persistent
 def _apply_profile_on_render(scene, _depsgraph=None):
     """render_pre: tuz przed renderem wymusza aktywny profil sceny."""
+    if bpy.app.background:
+        return
     if scene is None:
         scene = bpy.context.scene
-    if scene is not None:
+    if scene is not None and scene.render_profiles_auto_apply_on_render:
         profiles.apply_profile(scene, profiles.active_profile(scene))
 
 

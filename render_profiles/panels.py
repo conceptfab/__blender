@@ -66,6 +66,7 @@ class RENDER_PT_profile_output(bpy.types.Panel):
         scene = context.scene
         layout.prop(scene, "render_output_dir", text="Folder wyjsciowy")
         layout.prop(scene, "render_filename_template", text="Szablon nazwy")
+        layout.prop(scene, "render_profiles_auto_apply_on_render")
         layout.label(
             text="Zmienne: {blend_name}, {resX}, {resY}, {preset}, {suffix}",
             icon='INFO',
@@ -112,6 +113,11 @@ class RENDER_PT_profile_basic(bpy.types.Panel):
             text="Sufiks trafia do {suffix}, np. work albo final",
             icon='INFO',
         )
+        if item.engine == 'BLENDER_EEVEE':
+            layout.label(
+                text="EEVEE: profil ustawia engine, output i rozdzielczosc",
+                icon='INFO',
+            )
 
 
 class RENDER_PT_profile_cycles_viewport(bpy.types.Panel):

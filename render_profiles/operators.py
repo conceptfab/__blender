@@ -8,6 +8,15 @@ from bpy_extras.io_utils import ExportHelper, ImportHelper
 from . import profiles
 
 
+def _next_profile_name(scene):
+    """Pierwsza wolna nazwa Profil N, zaczynajac od obecnego rozmiaru + 1."""
+    names = {item.name for item in scene.render_profiles}
+    number = len(scene.render_profiles) + 1
+    while "Profil {}".format(number) in names:
+        number += 1
+    return "Profil {}".format(number)
+
+
 class RENDER_OT_apply_profile(bpy.types.Operator):
     bl_idname = "render.apply_profile"
     bl_label = "Zastosuj profil"
@@ -29,8 +38,9 @@ class RENDER_OT_add_profile(bpy.types.Operator):
 
     def execute(self, context):
         scene = context.scene
+        name = _next_profile_name(scene)
         item = scene.render_profiles.add()
-        item.name = "Profil {}".format(len(scene.render_profiles))
+        item.name = name
         item.description = "Profil z aktualnych ustawien"
         item.suffix = "custom"
         profiles.copy_scene_settings_to_profile(item, scene)
@@ -97,12 +107,18 @@ class RENDER_OT_import_profile(bpy.types.Operator, ImportHelper):
                 data = json.load(handle)
             profile_data = profiles.profile_from_json_data(data)
         except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
-            self.report({'ERROR'}, "Nie mozna zaimportowac JSON: {}".format(exc))
+            self.report({'WARNING'}, "Nie mozna zaimportowac JSON: {}".format(exc))
             return {'CANCELLED'}
 
         scene = context.scene
+        index = len(scene.render_profiles)
         item = scene.render_profiles.add()
-        profiles.profile_from_dict(item, profile_data)
+        try:
+            profiles.profile_from_dict(item, profile_data)
+        except (TypeError, ValueError) as exc:
+            scene.render_profiles.remove(index)
+            self.report({'WARNING'}, "Nie mozna zaimportowac JSON: {}".format(exc))
+            return {'CANCELLED'}
         scene.render_profile_index = len(scene.render_profiles) - 1
         return {'FINISHED'}
 
