@@ -16,6 +16,7 @@ import bpy  # noqa: E402
 
 import render_profiles  # noqa: E402
 from render_profiles import profiles  # noqa: E402
+from render_profiles import handlers  # noqa: E402
 
 _tests = []
 
@@ -175,6 +176,16 @@ def test_remove_all_profiles_clamps_index():
     with bpy.context.temp_override(scene=scene):
         result = bpy.ops.render.apply_profile()
     assert result == {'CANCELLED'}
+
+
+@test
+def test_load_handler_seeds_empty_scenes():
+    scene = fresh_scene("test_handler")
+    assert len(scene.render_profiles) == 0
+    handlers._seed_on_load(None)
+    assert len(scene.render_profiles) == 3
+    # Handler jest zarejestrowany w load_post po register().
+    assert handlers._seed_on_load in bpy.app.handlers.load_post
 
 
 def main():
