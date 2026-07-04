@@ -46,9 +46,12 @@ def test_profile_collection_properties():
     scene = fresh_scene("test_props")
     assert len(scene.render_profiles) == 0
     item = scene.render_profiles.add()
+    engines = [e.identifier for e in item.bl_rna.properties["engine"].enum_items]
+    assert engines == ['CYCLES', 'BLENDER_EEVEE'], engines
     item.name = "Testowy"
     item.description = "opis"
     item.suffix = "test"
+    item.engine = 'BLENDER_EEVEE'
     item.samples = 64
     item.adaptive_threshold = 0.05
     item.denoiser = 'OPENIMAGEDENOISE'
@@ -57,6 +60,7 @@ def test_profile_collection_properties():
     item.resolution_percentage = 50
     item.max_bounces = 6
     assert scene.render_profiles[0].samples == 64
+    assert scene.render_profiles[0].engine == 'BLENDER_EEVEE'
     assert scene.render_profiles[0].name == "Testowy"
     scene.render_profile_index = 0
     assert scene.render_profile_index == 0
@@ -95,9 +99,9 @@ def test_apply_profile_from_item():
     scene = fresh_scene("test_apply")
     profiles.seed_profiles(scene)
     item = scene.render_profiles[2]  # Production
-    item.engine = 'BLENDER_WORKBENCH'
+    item.engine = 'BLENDER_EEVEE'
     profiles.apply_profile(scene, item)
-    assert scene.render.engine == 'BLENDER_WORKBENCH'
+    assert scene.render.engine == 'BLENDER_EEVEE'
     assert scene.cycles.samples == 1024
     assert scene.render.resolution_x == 4000
     assert scene.render.resolution_y == 4000
@@ -131,7 +135,7 @@ def test_apply_profile_operator():
 def test_add_profile_from_current_settings():
     scene = fresh_scene("test_add")
     profiles.seed_profiles(scene)
-    scene.render.engine = 'BLENDER_WORKBENCH'
+    scene.render.engine = 'BLENDER_EEVEE'
     scene.cycles.samples = 77
     scene.cycles.adaptive_threshold = 0.03
     scene.cycles.max_bounces = 5
@@ -149,7 +153,7 @@ def test_add_profile_from_current_settings():
     assert item.resolution_x == 1234
     assert item.resolution_y == 567
     assert item.resolution_percentage == 80
-    assert item.engine == 'BLENDER_WORKBENCH'
+    assert item.engine == 'BLENDER_EEVEE'
     assert item.name == "Profil 4"
     assert scene.render_profile_index == 3, "nowy profil ma byc aktywny"
 
@@ -213,9 +217,9 @@ def test_render_pre_applies_active_profile():
 @test
 def test_version_and_ui_classes():
     from render_profiles import version
-    assert version.ADDON_VERSION == "0.3"
+    assert version.ADDON_VERSION == "0.31"
     import render_profiles as pkg
-    assert pkg.bl_info["version"] == (0, 3, 0)
+    assert pkg.bl_info["version"] == (0, 3, 1)
     # Klasy UI zarejestrowane (getattr rzuci, gdy brak):
     assert getattr(bpy.types, "RENDER_UL_profiles")
     assert getattr(bpy.types, "RENDER_PT_profiles")

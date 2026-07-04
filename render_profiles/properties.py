@@ -11,8 +11,7 @@ class RenderProfileItem(bpy.types.PropertyGroup):
         name="Render Engine",
         items=[
             ('CYCLES', "Cycles", "Path tracing renderer"),
-            ('BLENDER_EEVEE_NEXT', "EEVEE", "Real-time renderer"),
-            ('BLENDER_WORKBENCH', "Workbench", "Viewport/workbench renderer"),
+            ('BLENDER_EEVEE', "EEVEE", "Real-time renderer"),
         ],
         default='CYCLES',
     )
