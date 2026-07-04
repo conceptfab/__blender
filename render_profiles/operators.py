@@ -30,6 +30,7 @@ class RENDER_OT_add_profile(bpy.types.Operator):
         item = scene.render_profiles.add()
         item.name = "Profil {}".format(len(scene.render_profiles))
         item.description = "Profil z aktualnych ustawien"
+        item.engine = r.engine
         item.suffix = "custom"
         item.samples = c.samples
         item.adaptive_threshold = c.adaptive_threshold

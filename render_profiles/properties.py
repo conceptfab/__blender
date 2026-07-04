@@ -7,6 +7,15 @@ from . import profiles
 class RenderProfileItem(bpy.types.PropertyGroup):
     # Wbudowane pole 'name' PropertyGroup sluzy jako etykieta profilu (uzywa go UIList).
     description: bpy.props.StringProperty(name="Opis", default="")
+    engine: bpy.props.EnumProperty(
+        name="Render Engine",
+        items=[
+            ('CYCLES', "Cycles", "Path tracing renderer"),
+            ('BLENDER_EEVEE_NEXT', "EEVEE", "Real-time renderer"),
+            ('BLENDER_WORKBENCH', "Workbench", "Viewport/workbench renderer"),
+        ],
+        default='CYCLES',
+    )
     suffix: bpy.props.StringProperty(
         name="Sufiks pliku",
         default="render",

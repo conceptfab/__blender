@@ -95,7 +95,9 @@ def test_apply_profile_from_item():
     scene = fresh_scene("test_apply")
     profiles.seed_profiles(scene)
     item = scene.render_profiles[2]  # Production
+    item.engine = 'BLENDER_WORKBENCH'
     profiles.apply_profile(scene, item)
+    assert scene.render.engine == 'BLENDER_WORKBENCH'
     assert scene.cycles.samples == 1024
     assert scene.render.resolution_x == 4000
     assert scene.render.resolution_y == 4000
@@ -129,6 +131,7 @@ def test_apply_profile_operator():
 def test_add_profile_from_current_settings():
     scene = fresh_scene("test_add")
     profiles.seed_profiles(scene)
+    scene.render.engine = 'BLENDER_WORKBENCH'
     scene.cycles.samples = 77
     scene.cycles.adaptive_threshold = 0.03
     scene.cycles.max_bounces = 5
@@ -146,6 +149,7 @@ def test_add_profile_from_current_settings():
     assert item.resolution_x == 1234
     assert item.resolution_y == 567
     assert item.resolution_percentage == 80
+    assert item.engine == 'BLENDER_WORKBENCH'
     assert item.name == "Profil 4"
     assert scene.render_profile_index == 3, "nowy profil ma byc aktywny"
 
@@ -209,9 +213,9 @@ def test_render_pre_applies_active_profile():
 @test
 def test_version_and_ui_classes():
     from render_profiles import version
-    assert version.ADDON_VERSION == "0.2"
+    assert version.ADDON_VERSION == "0.3"
     import render_profiles as pkg
-    assert pkg.bl_info["version"] == (0, 2, 0)
+    assert pkg.bl_info["version"] == (0, 3, 0)
     # Klasy UI zarejestrowane (getattr rzuci, gdy brak):
     assert getattr(bpy.types, "RENDER_UL_profiles")
     assert getattr(bpy.types, "RENDER_PT_profiles")

@@ -66,6 +66,7 @@ class RENDER_PT_profile_edit(bpy.types.Panel):
             return
         layout.prop(item, "name", text="Nazwa")
         layout.prop(item, "description", text="Opis")
+        layout.prop(item, "engine")
         layout.prop(item, "suffix", text="Sufiks pliku")
         layout.separator()
         layout.prop(item, "samples")

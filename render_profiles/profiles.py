@@ -15,6 +15,7 @@ DEFAULT_PROFILES = [
     {
         "name": "Draft",
         "description": "Szybki podglad - 1500x1500",
+        "engine": 'CYCLES',
         "suffix": "draft",
         "samples": 16,
         "adaptive_threshold": 0.1,
@@ -27,6 +28,7 @@ DEFAULT_PROFILES = [
     {
         "name": "Work",
         "description": "Jakosc robocza - 2000x2000",
+        "engine": 'CYCLES',
         "suffix": "work",
         "samples": 256,
         "adaptive_threshold": 0.02,
@@ -39,6 +41,7 @@ DEFAULT_PROFILES = [
     {
         "name": "Production",
         "description": "Render finalny - 4000x4000",
+        "engine": 'CYCLES',
         "suffix": "final",
         "samples": 1024,
         "adaptive_threshold": 0.005,
@@ -138,6 +141,7 @@ def apply_profile(scene, item):
         return
     c = scene.cycles
     r = scene.render
+    r.engine = item.engine
     c.use_adaptive_sampling = True
     c.samples = item.samples
     c.adaptive_threshold = item.adaptive_threshold
