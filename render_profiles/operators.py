@@ -1,6 +1,10 @@
 """Operatory dodatku."""
 
+import json
+
 import bpy
+from bpy_extras.io_utils import ExportHelper, ImportHelper
+
 from . import profiles
 
 
@@ -64,10 +68,60 @@ class RENDER_OT_remove_profile(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class RENDER_OT_export_profile(bpy.types.Operator, ExportHelper):
+    bl_idname = "render.export_profile"
+    bl_label = "Eksportuj profil JSON"
+    bl_description = "Eksportuje aktywny profil renderu do pliku JSON"
+
+    filename_ext = ".json"
+    filter_glob: bpy.props.StringProperty(default="*.json", options={'HIDDEN'})
+
+    def execute(self, context):
+        item = profiles.active_profile(context.scene)
+        if item is None:
+            self.report({'WARNING'}, "Brak aktywnego profilu")
+            return {'CANCELLED'}
+        data = profiles.profile_to_json_data(item)
+        try:
+            with open(self.filepath, "w", encoding="utf-8") as handle:
+                json.dump(data, handle, ensure_ascii=False, indent=2, sort_keys=True)
+                handle.write("\n")
+        except OSError as exc:
+            self.report({'ERROR'}, "Nie mozna zapisac JSON: {}".format(exc))
+            return {'CANCELLED'}
+        return {'FINISHED'}
+
+
+class RENDER_OT_import_profile(bpy.types.Operator, ImportHelper):
+    bl_idname = "render.import_profile"
+    bl_label = "Importuj profil JSON"
+    bl_description = "Importuje profil renderu z JSON jako nowy profil"
+
+    filename_ext = ".json"
+    filter_glob: bpy.props.StringProperty(default="*.json", options={'HIDDEN'})
+
+    def execute(self, context):
+        try:
+            with open(self.filepath, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+            profile_data = profiles.profile_from_json_data(data)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+            self.report({'ERROR'}, "Nie mozna zaimportowac JSON: {}".format(exc))
+            return {'CANCELLED'}
+
+        scene = context.scene
+        item = scene.render_profiles.add()
+        profiles.profile_from_dict(item, profile_data)
+        scene.render_profile_index = len(scene.render_profiles) - 1
+        return {'FINISHED'}
+
+
 classes = (
     RENDER_OT_apply_profile,
     RENDER_OT_add_profile,
     RENDER_OT_remove_profile,
+    RENDER_OT_export_profile,
+    RENDER_OT_import_profile,
 )
 
 

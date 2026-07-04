@@ -5,8 +5,10 @@
 Kod wyjscia 0 = wszystkie testy przeszly, 1 = co najmniej jeden blad.
 """
 
+import json
 import os
 import sys
+import tempfile
 import traceback
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -188,6 +190,58 @@ def test_remove_all_profiles_clamps_index():
 
 
 @test
+def test_export_import_active_profile_json_as_new_selected():
+    scene = fresh_scene("test_json_roundtrip")
+    profiles.seed_profiles(scene)
+    scene.render_profile_index = 2
+    item = profiles.active_profile(scene)
+    item.name = "JSON Production"
+    item.description = "Eksport/import"
+    item.engine = 'BLENDER_EEVEE'
+    item.suffix = "json"
+    item.samples = 333
+    item.adaptive_threshold = 0.04
+    item.denoiser = 'OPENIMAGEDENOISE'
+    item.resolution_x = 3210
+    item.resolution_y = 1230
+    item.resolution_percentage = 75
+    item.max_bounces = 9
+
+    path = os.path.join(tempfile.gettempdir(), "render_profile_roundtrip.json")
+    if os.path.exists(path):
+        os.remove(path)
+
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.export_profile(filepath=path)
+    assert result == {'FINISHED'}
+
+    with open(path, "r", encoding="utf-8") as handle:
+        data = json.load(handle)
+    assert data["schema"] == "render_profiles.profile"
+    assert data["version"] == 1
+    assert data["profile"]["name"] == "JSON Production"
+    assert data["profile"]["engine"] == 'BLENDER_EEVEE'
+
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.import_profile(filepath=path)
+    assert result == {'FINISHED'}
+    assert len(scene.render_profiles) == 4
+    assert scene.render_profile_index == 3
+    imported = scene.render_profiles[3]
+    assert imported.name == "JSON Production"
+    assert imported.description == "Eksport/import"
+    assert imported.engine == 'BLENDER_EEVEE'
+    assert imported.suffix == "json"
+    assert imported.samples == 333
+    assert abs(imported.adaptive_threshold - 0.04) < 1e-6
+    assert imported.denoiser == 'OPENIMAGEDENOISE'
+    assert imported.resolution_x == 3210
+    assert imported.resolution_y == 1230
+    assert imported.resolution_percentage == 75
+    assert imported.max_bounces == 9
+
+
+@test
 def test_load_handler_seeds_empty_scenes():
     scene = fresh_scene("test_handler")
     assert len(scene.render_profiles) == 0
@@ -217,9 +271,9 @@ def test_render_pre_applies_active_profile():
 @test
 def test_version_and_ui_classes():
     from render_profiles import version
-    assert version.ADDON_VERSION == "0.31"
+    assert version.ADDON_VERSION == "0.41"
     import render_profiles as pkg
-    assert pkg.bl_info["version"] == (0, 3, 1)
+    assert pkg.bl_info["version"] == (0, 4, 1)
     # Klasy UI zarejestrowane (getattr rzuci, gdy brak):
     assert getattr(bpy.types, "RENDER_UL_profiles")
     assert getattr(bpy.types, "RENDER_PT_profiles")

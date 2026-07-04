@@ -33,6 +33,9 @@ class RENDER_PT_profiles(bpy.types.Panel):
         col = row.column(align=True)
         col.operator("render.add_profile", icon='ADD', text="")
         col.operator("render.remove_profile", icon='REMOVE', text="")
+        col.separator()
+        col.operator("render.export_profile", icon='EXPORT', text="")
+        col.operator("render.import_profile", icon='IMPORT', text="")
 
         layout.prop(scene, "render_output_dir", text="Folder wyjsciowy")
         layout.prop(scene, "render_filename_template", text="Szablon nazwy")

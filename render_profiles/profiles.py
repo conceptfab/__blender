@@ -53,6 +53,22 @@ DEFAULT_PROFILES = [
     },
 ]
 
+PROFILE_FIELDS = (
+    "name",
+    "description",
+    "engine",
+    "suffix",
+    "samples",
+    "adaptive_threshold",
+    "denoiser",
+    "resolution_x",
+    "resolution_y",
+    "resolution_percentage",
+    "max_bounces",
+)
+PROFILE_JSON_SCHEMA = "render_profiles.profile"
+PROFILE_JSON_VERSION = 1
+
 # Indeks profilu aktywnego po zasiewie (1 = Work).
 DEFAULT_PROFILE_INDEX = 1
 
@@ -93,6 +109,43 @@ def active_profile(scene):
     if 0 <= index < len(scene.render_profiles):
         return scene.render_profiles[index]
     return None
+
+
+def profile_to_dict(item):
+    """Zwraca zwykly dict z polami RenderProfileItem."""
+    return {field: getattr(item, field) for field in PROFILE_FIELDS}
+
+
+def profile_from_dict(item, data):
+    """Wypelnia RenderProfileItem danymi profilu."""
+    for field in PROFILE_FIELDS:
+        setattr(item, field, data[field])
+
+
+def profile_to_json_data(item):
+    """Opakowanie JSON dla eksportowanego profilu."""
+    return {
+        "schema": PROFILE_JSON_SCHEMA,
+        "version": PROFILE_JSON_VERSION,
+        "profile": profile_to_dict(item),
+    }
+
+
+def profile_from_json_data(data):
+    """Waliduje opakowanie JSON i zwraca dict profilu."""
+    if not isinstance(data, dict):
+        raise ValueError("JSON profilu musi byc obiektem")
+    if data.get("schema") != PROFILE_JSON_SCHEMA:
+        raise ValueError("Nieprawidlowy schemat profilu")
+    if data.get("version") != PROFILE_JSON_VERSION:
+        raise ValueError("Nieobslugiwana wersja profilu")
+    profile_data = data.get("profile")
+    if not isinstance(profile_data, dict):
+        raise ValueError("Brak danych profilu")
+    missing = [field for field in PROFILE_FIELDS if field not in profile_data]
+    if missing:
+        raise ValueError("Brak pol profilu: {}".format(", ".join(missing)))
+    return {field: profile_data[field] for field in PROFILE_FIELDS}
 
 
 def _project_name():
