@@ -39,6 +39,27 @@ def test_register_addon():
     render_profiles.register()
 
 
+@test
+def test_profile_collection_properties():
+    scene = fresh_scene("test_props")
+    assert len(scene.render_profiles) == 0
+    item = scene.render_profiles.add()
+    item.name = "Testowy"
+    item.description = "opis"
+    item.suffix = "test"
+    item.samples = 64
+    item.adaptive_threshold = 0.05
+    item.denoiser = 'OPENIMAGEDENOISE'
+    item.resolution_x = 800
+    item.resolution_y = 600
+    item.resolution_percentage = 50
+    item.max_bounces = 6
+    assert scene.render_profiles[0].samples == 64
+    assert scene.render_profiles[0].name == "Testowy"
+    scene.render_profile_index = 0
+    assert scene.render_profile_index == 0
+
+
 def main():
     failures = 0
     for fn in _tests:
