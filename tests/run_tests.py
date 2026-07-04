@@ -232,6 +232,42 @@ def test_seed_does_not_schedule_apply():
     assert scene.render_profile_index == 1
 
 
+@test
+def test_filename_template_property():
+    scene = fresh_scene("test_tpl_prop")
+    assert scene.render_filename_template == "{blend_name}_{suffix}"
+
+
+@test
+def test_format_filename_variables():
+    scene = fresh_scene("test_tpl_vars")
+    profiles.seed_profiles(scene)
+    scene.render_filename_template = "{blend_name}_{resX}x{resY}_{preset}_{suffix}"
+    item = scene.render_profiles[2]  # Production
+    result = profiles.format_filename(scene, item)
+    assert result == "untitled_4000x4000_Production_final", result
+
+
+@test
+def test_format_filename_unknown_variable_left_literal():
+    scene = fresh_scene("test_tpl_unknown")
+    profiles.seed_profiles(scene)
+    scene.render_filename_template = "{blend_name}_{rexX}"
+    item = scene.render_profiles[0]
+    result = profiles.format_filename(scene, item)
+    assert result == "untitled_{rexX}", result
+
+
+@test
+def test_format_filename_empty_template_falls_back():
+    scene = fresh_scene("test_tpl_empty")
+    profiles.seed_profiles(scene)
+    scene.render_filename_template = ""
+    item = scene.render_profiles[1]  # Work
+    result = profiles.format_filename(scene, item)
+    assert result == "untitled_work", result
+
+
 def main():
     failures = 0
     for fn in _tests:

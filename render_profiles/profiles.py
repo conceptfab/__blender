@@ -7,6 +7,7 @@ profilu i zapis ustawien do sceny. Zadnej logiki UI ani rejestracji klas.
 
 import bpy
 import os
+import re
 
 # Dane zasiewu: kopiowane do kolekcji sceny, gdy jest pusta (nowy plik .blend).
 # Klucze odpowiadaja 1:1 polom RenderProfileItem w properties.py.
@@ -56,6 +57,12 @@ DEFAULT_PROFILE_INDEX = 1
 # apply, zeby otwarcie starego pliku nie nadpisalo jego ustawien renderu.
 _seeding = False
 
+# Domyslny szablon nazwy pliku - odtwarza historyczne zachowanie <projekt>_<sufiks>.
+DEFAULT_FILENAME_TEMPLATE = "{blend_name}_{suffix}"
+
+# Zmienna w szablonie: {nazwa} (litery/cyfry/podkreslenia, nie zaczyna sie cyfra).
+_VAR_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
+
 
 def seed_profiles(scene):
     """Wypelnia PUSTA kolekcje profili sceny domyslnymi profilami.
@@ -101,6 +108,28 @@ def _output_dir(scene):
     if bpy.data.filepath:
         return os.path.dirname(bpy.data.filepath)
     return "//"
+
+
+def _filename_vars(item):
+    """Slownik zmiennych dostepnych w szablonie nazwy pliku."""
+    return {
+        "blend_name": _project_name(),
+        "resX": str(item.resolution_x),
+        "resY": str(item.resolution_y),
+        "preset": item.name,
+        "suffix": item.suffix,
+    }
+
+
+def format_filename(scene, item):
+    """Sklada nazwe pliku z szablonu sceny (render_filename_template).
+
+    Nieznane zmienne zostaja w nazwie literalnie (widac literowke w UI).
+    Pusty szablon dziala jak DEFAULT_FILENAME_TEMPLATE.
+    """
+    template = scene.render_filename_template.strip() or DEFAULT_FILENAME_TEMPLATE
+    variables = _filename_vars(item)
+    return _VAR_RE.sub(lambda m: variables.get(m.group(1), m.group(0)), template)
 
 
 def apply_profile(scene, item):

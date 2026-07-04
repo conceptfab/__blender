@@ -68,11 +68,23 @@ def register():
         description="Katalog docelowy renderow. Pusty = katalog pliku .blend",
         update=_update,
     )
+    bpy.types.Scene.render_filename_template = bpy.props.StringProperty(
+        name="Szablon nazwy pliku",
+        default=profiles.DEFAULT_FILENAME_TEMPLATE,
+        description=(
+            "Szablon nazwy pliku wyjsciowego. Zmienne: {blend_name} = nazwa "
+            "pliku .blend, {resX}/{resY} = rozdzielczosc profilu, {preset} = "
+            "nazwa profilu, {suffix} = sufiks profilu. Nieznane zmienne "
+            "zostaja w nazwie bez zmian"
+        ),
+        update=_update,
+    )
 
 
 def unregister():
     if bpy.app.timers.is_registered(_apply_active_profile):
         bpy.app.timers.unregister(_apply_active_profile)
+    del bpy.types.Scene.render_filename_template
     del bpy.types.Scene.render_output_dir
     del bpy.types.Scene.render_profile_index
     del bpy.types.Scene.render_profiles
