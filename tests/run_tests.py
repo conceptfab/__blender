@@ -123,6 +123,60 @@ def test_apply_profile_operator():
     assert scene.cycles.samples == 1024
 
 
+@test
+def test_add_profile_from_current_settings():
+    scene = fresh_scene("test_add")
+    profiles.seed_profiles(scene)
+    scene.cycles.samples = 77
+    scene.cycles.adaptive_threshold = 0.03
+    scene.cycles.max_bounces = 5
+    scene.render.resolution_x = 1234
+    scene.render.resolution_y = 567
+    scene.render.resolution_percentage = 80
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.add_profile()
+    assert result == {'FINISHED'}
+    assert len(scene.render_profiles) == 4
+    item = scene.render_profiles[3]
+    assert item.samples == 77
+    assert abs(item.adaptive_threshold - 0.03) < 1e-6
+    assert item.max_bounces == 5
+    assert item.resolution_x == 1234
+    assert item.resolution_y == 567
+    assert item.resolution_percentage == 80
+    assert item.name == "Profil 4"
+    assert scene.render_profile_index == 3, "nowy profil ma byc aktywny"
+
+
+@test
+def test_remove_profile():
+    scene = fresh_scene("test_remove")
+    profiles.seed_profiles(scene)
+    scene.render_profile_index = 2  # Production (ostatni)
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.remove_profile()
+    assert result == {'FINISHED'}
+    assert len(scene.render_profiles) == 2
+    names = [p.name for p in scene.render_profiles]
+    assert names == ["Draft", "Work"], names
+    assert scene.render_profile_index == 1, "indeks przyciety do ostatniego"
+
+
+@test
+def test_remove_all_profiles_clamps_index():
+    scene = fresh_scene("test_remove_all")
+    profiles.seed_profiles(scene)
+    with bpy.context.temp_override(scene=scene):
+        for _ in range(3):
+            bpy.ops.render.remove_profile()
+    assert len(scene.render_profiles) == 0
+    assert scene.render_profile_index == 0
+    # Pusta kolekcja: apply przez operator ma sie grzecznie anulowac.
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.apply_profile()
+    assert result == {'CANCELLED'}
+
+
 def main():
     failures = 0
     for fn in _tests:
