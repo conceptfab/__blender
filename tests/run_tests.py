@@ -268,6 +268,16 @@ def test_format_filename_empty_template_falls_back():
     assert result == "untitled_work", result
 
 
+@test
+def test_apply_profile_uses_template():
+    scene = fresh_scene("test_tpl_apply")
+    profiles.seed_profiles(scene)
+    scene.render_filename_template = "{preset}_{resX}"
+    item = scene.render_profiles[2]  # Production
+    profiles.apply_profile(scene, item)
+    assert scene.render.filepath.endswith("Production_4000"), scene.render.filepath
+
+
 def main():
     failures = 0
     for fn in _tests:

@@ -152,5 +152,5 @@ def apply_profile(scene, item):
     r.resolution_x = item.resolution_x
     r.resolution_y = item.resolution_y
     r.resolution_percentage = item.resolution_percentage
-    filename = "{}_{}".format(_project_name(), item.suffix)
+    filename = format_filename(scene, item)
     r.filepath = os.path.join(_output_dir(scene), filename)
