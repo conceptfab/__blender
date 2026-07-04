@@ -29,20 +29,11 @@ class RENDER_OT_add_profile(bpy.types.Operator):
 
     def execute(self, context):
         scene = context.scene
-        c = scene.cycles
-        r = scene.render
         item = scene.render_profiles.add()
         item.name = "Profil {}".format(len(scene.render_profiles))
         item.description = "Profil z aktualnych ustawien"
-        item.engine = r.engine
         item.suffix = "custom"
-        item.samples = c.samples
-        item.adaptive_threshold = c.adaptive_threshold
-        item.denoiser = c.denoiser
-        item.resolution_x = r.resolution_x
-        item.resolution_y = r.resolution_y
-        item.resolution_percentage = r.resolution_percentage
-        item.max_bounces = c.max_bounces
+        profiles.copy_scene_settings_to_profile(item, scene)
         scene.render_profile_index = len(scene.render_profiles) - 1
         return {'FINISHED'}
 

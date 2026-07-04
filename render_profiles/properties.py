@@ -15,15 +15,83 @@ class RenderProfileItem(bpy.types.PropertyGroup):
         ],
         default='CYCLES',
     )
+    device: bpy.props.EnumProperty(
+        name="Device",
+        items=[
+            ('CPU', "CPU", "Render on CPU"),
+            ('GPU', "GPU Compute", "Render on GPU"),
+        ],
+        default='GPU',
+    )
     suffix: bpy.props.StringProperty(
         name="Sufiks pliku",
         default="render",
-        description="Doklejany do nazwy pliku wyjsciowego: <projekt>_<sufiks>",
+        description=(
+            "Fragment nazwy pliku uzywany przez zmienna {suffix}; "
+            "najlepiej bez spacji i znakow sciezki, np. work albo final"
+        ),
     )
+    use_preview_adaptive_sampling: bpy.props.BoolProperty(
+        name="Viewport Noise Threshold", default=True,
+    )
+    preview_adaptive_threshold: bpy.props.FloatProperty(
+        name="Viewport Noise Threshold", default=0.1, min=0.0, max=1.0, precision=4,
+    )
+    preview_samples: bpy.props.IntProperty(name="Viewport Max Samples", default=1024, min=1)
+    preview_adaptive_min_samples: bpy.props.IntProperty(
+        name="Viewport Min Samples", default=0, min=0,
+    )
+    use_preview_denoising: bpy.props.BoolProperty(name="Viewport Denoise", default=True)
+    preview_denoiser: bpy.props.EnumProperty(
+        name="Viewport Denoiser",
+        items=[
+            ('AUTO', "Automatic", "Choose denoiser automatically"),
+            ('OPENIMAGEDENOISE', "OpenImageDenoise", "Denoiser CPU/GPU"),
+            ('OPTIX', "OptiX", "Denoiser GPU (RTX; niedostepny na macOS)"),
+        ],
+        default='AUTO',
+    )
+    preview_denoising_input_passes: bpy.props.EnumProperty(
+        name="Viewport Passes",
+        items=[
+            ('RGB', "None", "Color only"),
+            ('RGB_ALBEDO', "Albedo", "Color and albedo"),
+            ('RGB_ALBEDO_NORMAL', "Albedo and Normal", "Color, albedo and normal"),
+        ],
+        default='RGB_ALBEDO',
+    )
+    preview_denoising_prefilter: bpy.props.EnumProperty(
+        name="Viewport Prefilter",
+        items=[
+            ('NONE', "None", "No prefilter"),
+            ('FAST', "Fast", "Fast prefilter"),
+            ('ACCURATE', "Accurate", "Accurate prefilter"),
+        ],
+        default='FAST',
+    )
+    preview_denoising_quality: bpy.props.EnumProperty(
+        name="Viewport Quality",
+        items=[
+            ('HIGH', "High", "High quality"),
+            ('BALANCED', "Balanced", "Balanced quality"),
+            ('FAST', "Fast", "Fast quality"),
+        ],
+        default='BALANCED',
+    )
+    preview_denoising_start_sample: bpy.props.IntProperty(
+        name="Viewport Start Sample", default=1, min=0,
+    )
+    preview_denoising_use_gpu: bpy.props.BoolProperty(
+        name="Viewport Denoise Use GPU", default=True,
+    )
+    use_adaptive_sampling: bpy.props.BoolProperty(name="Render Noise Threshold", default=True)
     samples: bpy.props.IntProperty(name="Samples", default=256, min=1)
     adaptive_threshold: bpy.props.FloatProperty(
         name="Adaptive Threshold", default=0.02, min=0.0, max=1.0, precision=4,
     )
+    adaptive_min_samples: bpy.props.IntProperty(name="Render Min Samples", default=0, min=0)
+    time_limit: bpy.props.FloatProperty(name="Time Limit", default=0.0, min=0.0)
+    use_denoising: bpy.props.BoolProperty(name="Render Denoise", default=True)
     denoiser: bpy.props.EnumProperty(
         name="Denoiser",
         items=[
@@ -32,6 +100,55 @@ class RenderProfileItem(bpy.types.PropertyGroup):
         ],
         default='OPENIMAGEDENOISE',
     )
+    denoising_input_passes: bpy.props.EnumProperty(
+        name="Render Passes",
+        items=[
+            ('RGB', "None", "Color only"),
+            ('RGB_ALBEDO', "Albedo", "Color and albedo"),
+            ('RGB_ALBEDO_NORMAL', "Albedo and Normal", "Color, albedo and normal"),
+        ],
+        default='RGB_ALBEDO_NORMAL',
+    )
+    denoising_prefilter: bpy.props.EnumProperty(
+        name="Render Prefilter",
+        items=[
+            ('NONE', "None", "No prefilter"),
+            ('FAST', "Fast", "Fast prefilter"),
+            ('ACCURATE', "Accurate", "Accurate prefilter"),
+        ],
+        default='ACCURATE',
+    )
+    denoising_quality: bpy.props.EnumProperty(
+        name="Render Quality",
+        items=[
+            ('HIGH', "High", "High quality"),
+            ('BALANCED', "Balanced", "Balanced quality"),
+            ('FAST', "Fast", "Fast quality"),
+        ],
+        default='HIGH',
+    )
+    denoising_use_gpu: bpy.props.BoolProperty(name="Render Denoise Use GPU", default=True)
+    use_light_tree: bpy.props.BoolProperty(name="Light Tree", default=True)
+    light_sampling_threshold: bpy.props.FloatProperty(
+        name="Light Threshold", default=0.01, min=0.0, precision=4,
+    )
+    sampling_pattern: bpy.props.EnumProperty(
+        name="Pattern",
+        items=[
+            ('AUTOMATIC', "Automatic", "Choose sampling pattern automatically"),
+            ('TABULATED_SOBOL', "Tabulated Sobol", "Tabulated Sobol sampling"),
+            ('BLUE_NOISE', "Blue Noise", "Blue noise sampling"),
+        ],
+        default='AUTOMATIC',
+    )
+    seed: bpy.props.IntProperty(name="Seed", default=0, min=0)
+    min_light_bounces: bpy.props.IntProperty(name="Min Light Bounces", default=0, min=0)
+    min_transparent_bounces: bpy.props.IntProperty(
+        name="Min Transparent Bounces", default=0, min=0,
+    )
+    use_sample_subset: bpy.props.BoolProperty(name="Sample Subset", default=False)
+    sample_offset: bpy.props.IntProperty(name="Offset", default=0, min=0)
+    sample_subset_length: bpy.props.IntProperty(name="Length", default=2048, min=1)
     resolution_x: bpy.props.IntProperty(name="Resolution X", default=2000, min=4)
     resolution_y: bpy.props.IntProperty(name="Resolution Y", default=2000, min=4)
     resolution_percentage: bpy.props.IntProperty(

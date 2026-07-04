@@ -57,17 +57,88 @@ PROFILE_FIELDS = (
     "name",
     "description",
     "engine",
+    "device",
     "suffix",
+    "use_preview_adaptive_sampling",
+    "preview_adaptive_threshold",
+    "preview_samples",
+    "preview_adaptive_min_samples",
+    "use_preview_denoising",
+    "preview_denoiser",
+    "preview_denoising_input_passes",
+    "preview_denoising_prefilter",
+    "preview_denoising_quality",
+    "preview_denoising_start_sample",
+    "preview_denoising_use_gpu",
+    "use_adaptive_sampling",
     "samples",
     "adaptive_threshold",
+    "adaptive_min_samples",
+    "time_limit",
+    "use_denoising",
     "denoiser",
+    "denoising_input_passes",
+    "denoising_prefilter",
+    "denoising_quality",
+    "denoising_use_gpu",
+    "use_light_tree",
+    "light_sampling_threshold",
+    "sampling_pattern",
+    "seed",
+    "min_light_bounces",
+    "min_transparent_bounces",
+    "use_sample_subset",
+    "sample_offset",
+    "sample_subset_length",
     "resolution_x",
     "resolution_y",
     "resolution_percentage",
     "max_bounces",
 )
 PROFILE_JSON_SCHEMA = "render_profiles.profile"
-PROFILE_JSON_VERSION = 1
+PROFILE_JSON_VERSION = 2
+DEFAULT_PROFILE_FIELD_VALUES = {
+    "name": "Profil",
+    "description": "",
+    "engine": 'CYCLES',
+    "device": 'GPU',
+    "suffix": "render",
+    "use_preview_adaptive_sampling": True,
+    "preview_adaptive_threshold": 0.1,
+    "preview_samples": 1024,
+    "preview_adaptive_min_samples": 0,
+    "use_preview_denoising": True,
+    "preview_denoiser": 'AUTO',
+    "preview_denoising_input_passes": 'RGB_ALBEDO',
+    "preview_denoising_prefilter": 'FAST',
+    "preview_denoising_quality": 'BALANCED',
+    "preview_denoising_start_sample": 1,
+    "preview_denoising_use_gpu": True,
+    "use_adaptive_sampling": True,
+    "samples": 256,
+    "adaptive_threshold": 0.02,
+    "adaptive_min_samples": 0,
+    "time_limit": 0.0,
+    "use_denoising": True,
+    "denoiser": 'OPENIMAGEDENOISE',
+    "denoising_input_passes": 'RGB_ALBEDO_NORMAL',
+    "denoising_prefilter": 'ACCURATE',
+    "denoising_quality": 'HIGH',
+    "denoising_use_gpu": True,
+    "use_light_tree": True,
+    "light_sampling_threshold": 0.01,
+    "sampling_pattern": 'AUTOMATIC',
+    "seed": 0,
+    "min_light_bounces": 0,
+    "min_transparent_bounces": 0,
+    "use_sample_subset": False,
+    "sample_offset": 0,
+    "sample_subset_length": 2048,
+    "resolution_x": 2000,
+    "resolution_y": 2000,
+    "resolution_percentage": 100,
+    "max_bounces": 8,
+}
 
 # Indeks profilu aktywnego po zasiewie (1 = Work).
 DEFAULT_PROFILE_INDEX = 1
@@ -122,6 +193,49 @@ def profile_from_dict(item, data):
         setattr(item, field, data[field])
 
 
+def copy_scene_settings_to_profile(item, scene):
+    """Kopiuje aktualne ustawienia renderu sceny do RenderProfileItem."""
+    c = scene.cycles
+    r = scene.render
+    item.engine = r.engine
+    item.device = c.device
+    item.use_preview_adaptive_sampling = c.use_preview_adaptive_sampling
+    item.preview_adaptive_threshold = c.preview_adaptive_threshold
+    item.preview_samples = c.preview_samples
+    item.preview_adaptive_min_samples = c.preview_adaptive_min_samples
+    item.use_preview_denoising = c.use_preview_denoising
+    item.preview_denoiser = c.preview_denoiser
+    item.preview_denoising_input_passes = c.preview_denoising_input_passes
+    item.preview_denoising_prefilter = c.preview_denoising_prefilter
+    item.preview_denoising_quality = c.preview_denoising_quality
+    item.preview_denoising_start_sample = c.preview_denoising_start_sample
+    item.preview_denoising_use_gpu = c.preview_denoising_use_gpu
+    item.use_adaptive_sampling = c.use_adaptive_sampling
+    item.samples = c.samples
+    item.adaptive_threshold = c.adaptive_threshold
+    item.adaptive_min_samples = c.adaptive_min_samples
+    item.time_limit = c.time_limit
+    item.use_denoising = c.use_denoising
+    item.denoiser = c.denoiser
+    item.denoising_input_passes = c.denoising_input_passes
+    item.denoising_prefilter = c.denoising_prefilter
+    item.denoising_quality = c.denoising_quality
+    item.denoising_use_gpu = c.denoising_use_gpu
+    item.use_light_tree = c.use_light_tree
+    item.light_sampling_threshold = c.light_sampling_threshold
+    item.sampling_pattern = c.sampling_pattern
+    item.seed = c.seed
+    item.min_light_bounces = c.min_light_bounces
+    item.min_transparent_bounces = c.min_transparent_bounces
+    item.use_sample_subset = c.use_sample_subset
+    item.sample_offset = c.sample_offset
+    item.sample_subset_length = c.sample_subset_length
+    item.max_bounces = c.max_bounces
+    item.resolution_x = r.resolution_x
+    item.resolution_y = r.resolution_y
+    item.resolution_percentage = r.resolution_percentage
+
+
 def profile_to_json_data(item):
     """Opakowanie JSON dla eksportowanego profilu."""
     return {
@@ -137,11 +251,16 @@ def profile_from_json_data(data):
         raise ValueError("JSON profilu musi byc obiektem")
     if data.get("schema") != PROFILE_JSON_SCHEMA:
         raise ValueError("Nieprawidlowy schemat profilu")
-    if data.get("version") != PROFILE_JSON_VERSION:
+    version = data.get("version")
+    if version not in (1, PROFILE_JSON_VERSION):
         raise ValueError("Nieobslugiwana wersja profilu")
     profile_data = data.get("profile")
     if not isinstance(profile_data, dict):
         raise ValueError("Brak danych profilu")
+    if version == 1:
+        migrated = DEFAULT_PROFILE_FIELD_VALUES.copy()
+        migrated.update(profile_data)
+        return {field: migrated[field] for field in PROFILE_FIELDS}
     missing = [field for field in PROFILE_FIELDS if field not in profile_data]
     if missing:
         raise ValueError("Brak pol profilu: {}".format(", ".join(missing)))
@@ -195,16 +314,45 @@ def apply_profile(scene, item):
     c = scene.cycles
     r = scene.render
     r.engine = item.engine
-    c.use_adaptive_sampling = True
+    c.device = item.device
+    c.use_preview_adaptive_sampling = item.use_preview_adaptive_sampling
+    c.preview_adaptive_threshold = item.preview_adaptive_threshold
+    c.preview_samples = item.preview_samples
+    c.preview_adaptive_min_samples = item.preview_adaptive_min_samples
+    c.use_preview_denoising = item.use_preview_denoising
+    try:
+        c.preview_denoiser = item.preview_denoiser
+    except TypeError:
+        pass
+    c.preview_denoising_input_passes = item.preview_denoising_input_passes
+    c.preview_denoising_prefilter = item.preview_denoising_prefilter
+    c.preview_denoising_quality = item.preview_denoising_quality
+    c.preview_denoising_start_sample = item.preview_denoising_start_sample
+    c.preview_denoising_use_gpu = item.preview_denoising_use_gpu
+    c.use_adaptive_sampling = item.use_adaptive_sampling
     c.samples = item.samples
     c.adaptive_threshold = item.adaptive_threshold
-    c.use_denoising = True
+    c.adaptive_min_samples = item.adaptive_min_samples
+    c.time_limit = item.time_limit
+    c.use_denoising = item.use_denoising
     try:
         c.denoiser = item.denoiser
     except TypeError:
         # Np. OPTIX niedostepny na tej platformie (macOS) — zostaje biezacy.
         pass
-    c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+    c.denoising_input_passes = item.denoising_input_passes
+    c.denoising_prefilter = item.denoising_prefilter
+    c.denoising_quality = item.denoising_quality
+    c.denoising_use_gpu = item.denoising_use_gpu
+    c.use_light_tree = item.use_light_tree
+    c.light_sampling_threshold = item.light_sampling_threshold
+    c.sampling_pattern = item.sampling_pattern
+    c.seed = item.seed
+    c.min_light_bounces = item.min_light_bounces
+    c.min_transparent_bounces = item.min_transparent_bounces
+    c.use_sample_subset = item.use_sample_subset
+    c.sample_offset = item.sample_offset
+    c.sample_subset_length = item.sample_subset_length
     c.max_bounces = item.max_bounces
     r.resolution_x = item.resolution_x
     r.resolution_y = item.resolution_y

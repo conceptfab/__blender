@@ -161,6 +161,126 @@ def test_add_profile_from_current_settings():
 
 
 @test
+def test_add_and_apply_profile_full_cycles_sampling_settings():
+    scene = fresh_scene("test_cycles_full")
+    profiles.seed_profiles(scene)
+    c = scene.cycles
+    c.device = 'GPU'
+    c.use_preview_adaptive_sampling = True
+    c.preview_adaptive_threshold = 0.12
+    c.preview_samples = 321
+    c.preview_adaptive_min_samples = 7
+    c.use_preview_denoising = True
+    c.preview_denoiser = 'OPENIMAGEDENOISE'
+    c.preview_denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+    c.preview_denoising_prefilter = 'ACCURATE'
+    c.preview_denoising_quality = 'FAST'
+    c.preview_denoising_start_sample = 4
+    c.preview_denoising_use_gpu = False
+    c.use_adaptive_sampling = True
+    c.samples = 432
+    c.adaptive_threshold = 0.006
+    c.adaptive_min_samples = 11
+    c.time_limit = 13.5
+    c.use_denoising = True
+    c.denoiser = 'OPENIMAGEDENOISE'
+    c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
+    c.denoising_prefilter = 'FAST'
+    c.denoising_quality = 'BALANCED'
+    c.denoising_use_gpu = False
+    c.use_light_tree = False
+    c.light_sampling_threshold = 0.25
+    c.sampling_pattern = 'BLUE_NOISE'
+    c.seed = 42
+    c.min_light_bounces = 2
+    c.min_transparent_bounces = 3
+    c.use_sample_subset = True
+    c.sample_offset = 12
+    c.sample_subset_length = 345
+
+    with bpy.context.temp_override(scene=scene):
+        result = bpy.ops.render.add_profile()
+    assert result == {'FINISHED'}
+    item = scene.render_profiles[-1]
+    assert item.device == 'GPU'
+    assert item.use_preview_adaptive_sampling is True
+    assert abs(item.preview_adaptive_threshold - 0.12) < 1e-6
+    assert item.preview_samples == 321
+    assert item.preview_adaptive_min_samples == 7
+    assert item.use_preview_denoising is True
+    assert item.preview_denoiser == 'OPENIMAGEDENOISE'
+    assert item.preview_denoising_input_passes == 'RGB_ALBEDO_NORMAL'
+    assert item.preview_denoising_prefilter == 'ACCURATE'
+    assert item.preview_denoising_quality == 'FAST'
+    assert item.preview_denoising_start_sample == 4
+    assert item.preview_denoising_use_gpu is False
+    assert item.use_adaptive_sampling is True
+    assert item.samples == 432
+    assert abs(item.adaptive_threshold - 0.006) < 1e-6
+    assert item.adaptive_min_samples == 11
+    assert abs(item.time_limit - 13.5) < 1e-6
+    assert item.use_denoising is True
+    assert item.denoising_input_passes == 'RGB_ALBEDO_NORMAL'
+    assert item.denoising_prefilter == 'FAST'
+    assert item.denoising_quality == 'BALANCED'
+    assert item.denoising_use_gpu is False
+    assert item.use_light_tree is False
+    assert abs(item.light_sampling_threshold - 0.25) < 1e-6
+    assert item.sampling_pattern == 'BLUE_NOISE'
+    assert item.seed == 42
+    assert item.min_light_bounces == 2
+    assert item.min_transparent_bounces == 3
+    assert item.use_sample_subset is True
+    assert item.sample_offset == 12
+    assert item.sample_subset_length == 345
+
+    c.device = 'CPU'
+    c.use_preview_adaptive_sampling = False
+    c.preview_samples = 1
+    c.use_preview_denoising = False
+    c.use_adaptive_sampling = False
+    c.samples = 1
+    c.use_denoising = False
+    c.use_light_tree = True
+    c.sampling_pattern = 'AUTOMATIC'
+    c.seed = 0
+    c.use_sample_subset = False
+
+    profiles.apply_profile(scene, item)
+    assert c.device == 'GPU'
+    assert c.use_preview_adaptive_sampling is True
+    assert abs(c.preview_adaptive_threshold - 0.12) < 1e-6
+    assert c.preview_samples == 321
+    assert c.preview_adaptive_min_samples == 7
+    assert c.use_preview_denoising is True
+    assert c.preview_denoiser == 'OPENIMAGEDENOISE'
+    assert c.preview_denoising_input_passes == 'RGB_ALBEDO_NORMAL'
+    assert c.preview_denoising_prefilter == 'ACCURATE'
+    assert c.preview_denoising_quality == 'FAST'
+    assert c.preview_denoising_start_sample == 4
+    assert c.preview_denoising_use_gpu is False
+    assert c.use_adaptive_sampling is True
+    assert c.samples == 432
+    assert abs(c.adaptive_threshold - 0.006) < 1e-6
+    assert c.adaptive_min_samples == 11
+    assert abs(c.time_limit - 13.5) < 1e-6
+    assert c.use_denoising is True
+    assert c.denoising_input_passes == 'RGB_ALBEDO_NORMAL'
+    assert c.denoising_prefilter == 'FAST'
+    assert c.denoising_quality == 'BALANCED'
+    assert c.denoising_use_gpu is False
+    assert c.use_light_tree is False
+    assert abs(c.light_sampling_threshold - 0.25) < 1e-6
+    assert c.sampling_pattern == 'BLUE_NOISE'
+    assert c.seed == 42
+    assert c.min_light_bounces == 2
+    assert c.min_transparent_bounces == 3
+    assert c.use_sample_subset is True
+    assert c.sample_offset == 12
+    assert c.sample_subset_length == 345
+
+
+@test
 def test_remove_profile():
     scene = fresh_scene("test_remove")
     profiles.seed_profiles(scene)
@@ -198,7 +318,14 @@ def test_export_import_active_profile_json_as_new_selected():
     item.name = "JSON Production"
     item.description = "Eksport/import"
     item.engine = 'BLENDER_EEVEE'
+    item.device = 'GPU'
     item.suffix = "json"
+    item.preview_samples = 222
+    item.use_denoising = False
+    item.sampling_pattern = 'TABULATED_SOBOL'
+    item.use_sample_subset = True
+    item.sample_offset = 8
+    item.sample_subset_length = 444
     item.samples = 333
     item.adaptive_threshold = 0.04
     item.denoiser = 'OPENIMAGEDENOISE'
@@ -218,9 +345,11 @@ def test_export_import_active_profile_json_as_new_selected():
     with open(path, "r", encoding="utf-8") as handle:
         data = json.load(handle)
     assert data["schema"] == "render_profiles.profile"
-    assert data["version"] == 1
+    assert data["version"] == 2
     assert data["profile"]["name"] == "JSON Production"
     assert data["profile"]["engine"] == 'BLENDER_EEVEE'
+    assert data["profile"]["device"] == 'GPU'
+    assert data["profile"]["preview_samples"] == 222
 
     with bpy.context.temp_override(scene=scene):
         result = bpy.ops.render.import_profile(filepath=path)
@@ -231,7 +360,14 @@ def test_export_import_active_profile_json_as_new_selected():
     assert imported.name == "JSON Production"
     assert imported.description == "Eksport/import"
     assert imported.engine == 'BLENDER_EEVEE'
+    assert imported.device == 'GPU'
     assert imported.suffix == "json"
+    assert imported.preview_samples == 222
+    assert imported.use_denoising is False
+    assert imported.sampling_pattern == 'TABULATED_SOBOL'
+    assert imported.use_sample_subset is True
+    assert imported.sample_offset == 8
+    assert imported.sample_subset_length == 444
     assert imported.samples == 333
     assert abs(imported.adaptive_threshold - 0.04) < 1e-6
     assert imported.denoiser == 'OPENIMAGEDENOISE'
@@ -271,9 +407,9 @@ def test_render_pre_applies_active_profile():
 @test
 def test_version_and_ui_classes():
     from render_profiles import version
-    assert version.ADDON_VERSION == "0.41"
+    assert version.ADDON_VERSION == "0.51"
     import render_profiles as pkg
-    assert pkg.bl_info["version"] == (0, 4, 1)
+    assert pkg.bl_info["version"] == (0, 5, 1)
     # Klasy UI zarejestrowane (getattr rzuci, gdy brak):
     assert getattr(bpy.types, "RENDER_UL_profiles")
     assert getattr(bpy.types, "RENDER_PT_profiles")

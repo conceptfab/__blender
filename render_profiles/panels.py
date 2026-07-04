@@ -39,6 +39,10 @@ class RENDER_PT_profiles(bpy.types.Panel):
 
         layout.prop(scene, "render_output_dir", text="Folder wyjsciowy")
         layout.prop(scene, "render_filename_template", text="Szablon nazwy")
+        layout.label(
+            text="Zmienne: {blend_name}, {resX}, {resY}, {preset}, {suffix}",
+            icon='INFO',
+        )
         layout.operator("render.apply_profile", icon='FILE_REFRESH')
 
         layout.label(
@@ -70,11 +74,58 @@ class RENDER_PT_profile_edit(bpy.types.Panel):
         layout.prop(item, "name", text="Nazwa")
         layout.prop(item, "description", text="Opis")
         layout.prop(item, "engine")
+        layout.prop(item, "device")
         layout.prop(item, "suffix", text="Sufiks pliku")
+        layout.label(text="Sufiks trafia do zmiennej {suffix}, np. work albo final", icon='INFO')
         layout.separator()
+
+        layout.label(text="Cycles Viewport Sampling")
+        layout.prop(item, "use_preview_adaptive_sampling")
+        layout.prop(item, "preview_adaptive_threshold")
+        layout.prop(item, "preview_samples")
+        layout.prop(item, "preview_adaptive_min_samples")
+        layout.separator()
+
+        layout.label(text="Cycles Viewport Denoise")
+        layout.prop(item, "use_preview_denoising")
+        layout.prop(item, "preview_denoiser")
+        layout.prop(item, "preview_denoising_input_passes")
+        layout.prop(item, "preview_denoising_prefilter")
+        layout.prop(item, "preview_denoising_quality")
+        layout.prop(item, "preview_denoising_start_sample")
+        layout.prop(item, "preview_denoising_use_gpu")
+        layout.separator()
+
+        layout.label(text="Cycles Render Sampling")
+        layout.prop(item, "use_adaptive_sampling")
         layout.prop(item, "samples")
         layout.prop(item, "adaptive_threshold")
+        layout.prop(item, "adaptive_min_samples")
+        layout.prop(item, "time_limit")
+        layout.separator()
+
+        layout.label(text="Cycles Render Denoise")
+        layout.prop(item, "use_denoising")
         layout.prop(item, "denoiser")
+        layout.prop(item, "denoising_input_passes")
+        layout.prop(item, "denoising_prefilter")
+        layout.prop(item, "denoising_quality")
+        layout.prop(item, "denoising_use_gpu")
+        layout.separator()
+
+        layout.label(text="Cycles Lights")
+        layout.prop(item, "use_light_tree")
+        layout.prop(item, "light_sampling_threshold")
+        layout.separator()
+
+        layout.label(text="Cycles Advanced")
+        layout.prop(item, "sampling_pattern")
+        layout.prop(item, "seed")
+        layout.prop(item, "min_light_bounces")
+        layout.prop(item, "min_transparent_bounces")
+        layout.prop(item, "use_sample_subset")
+        layout.prop(item, "sample_offset")
+        layout.prop(item, "sample_subset_length")
         layout.prop(item, "max_bounces")
         layout.separator()
         row = layout.row(align=True)
